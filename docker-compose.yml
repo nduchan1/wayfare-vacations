@@ -1,0 +1,63 @@
+name: wayfare
+
+services:
+  database:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: wayfare_root_local
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - ./Database/wayfare.sql:/docker-entrypoint-initdb.d/1-wayfare.sql:ro
+      - ./Database/accounts.sql:/docker-entrypoint-initdb.d/2-accounts.sql:ro
+      - database-data:/var/lib/mysql
+    healthcheck:
+      # Connects over TCP, which only works once the initial import has finished.
+      test: ["CMD", "mysql", "-h127.0.0.1", "-uwayfare_app", "-pwayfare_app_local", "-e", "SELECT 1 FROM wayfare.vacations LIMIT 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    restart: unless-stopped
+
+  backend:
+    build: ./Backend
+    env_file:
+      - path: ./Backend/.env
+        required: false
+    environment:
+      PORT: 4000
+      DB_HOST: database
+      DB_PORT: 3306
+      DB_NAME: wayfare
+      DB_USER: wayfare_app
+      DB_PASSWORD: wayfare_app_local
+      DB_READER_USER: wayfare_reader
+      DB_READER_PASSWORD: wayfare_reader_local
+      UPLOADS_DIR: /app/uploads
+    ports:
+      - "127.0.0.1:4000:4000"
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  frontend:
+    build: ./Frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+        restart: true
+    restart: unless-stopped
+
+volumes:
+  database-data:
+  uploads:
