@@ -287,6 +287,15 @@ describe('MCP server', () => {
       expect(await values(true)).toEqual([...ascending].reverse());
     }
     expect((await call('list_vacations', { sortBy: 'price; DROP TABLE users' })).isError).toBe(true);
+
+    const [all] = await db.query('SELECT destination, country, price, likes_count FROM vacation_overview ORDER BY price');
+    const vacations = all as { destination: string; country: string; price: number; likes_count: number }[];
+    const fewest = Math.min(...vacations.map((v) => v.likes_count));
+    const leastLiked = await call('list_vacations', { sortBy: 'likes_count' });
+    expect(leastLiked.data.firstPlace.sort()).toEqual(vacations.filter((v) => v.likes_count === fewest).map((v) => `${v.destination}, ${v.country}`).sort());
+    const middle = (vacations.length - 1) / 2;
+    const median = (vacations[Math.floor(middle)]!.price + vacations[Math.ceil(middle)]!.price) / 2;
+    expect((await call('vacation_statistics', {})).data.medianPrice).toBeCloseTo(median, 1);
     for (const [filter, status] of [['active', 'active'], ['upcoming', 'upcoming']]) {
       const page = await request(app).get(`/api/vacations?filter=${filter}`).set(bearer(user));
       expect((await call('list_vacations', { status })).data.rowCount).toBe(page.body.totalItems);

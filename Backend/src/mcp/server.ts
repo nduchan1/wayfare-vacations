@@ -30,8 +30,8 @@ async function read(sql: string, params: (string | number)[] = []): Promise<Row[
 const reply = (data: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(data) }] });
 const failure = (message: string) => ({ ...reply({ error: message }), isError: true });
 
-const rowsReply = (rows: Row[]) =>
-  reply({ today: today(), rowCount: Math.min(rows.length, MAX_ROWS), truncated: rows.length > MAX_ROWS, rows: rows.slice(0, MAX_ROWS) });
+const rowsReply = (rows: Row[], extra = {}) =>
+  reply({ today: today(), ...extra, rowCount: Math.min(rows.length, MAX_ROWS), truncated: rows.length > MAX_ROWS, rows: rows.slice(0, MAX_ROWS) });
 
 /**
  * MCP server with read-only access to the vacations data. It connects with a database
@@ -48,7 +48,7 @@ export function createMcpServer(userId: number | null): McpServer {
     {
       title: 'List vacations',
       description:
-        'Lists vacations, optionally filtered by status, countries and price, and sorted by any of the sortBy values. Set includeDescriptions to read what each vacation offers.',
+        'Lists vacations, optionally filtered by status, countries and price, and sorted by any of the sortBy values. firstPlace names every vacation that shares the first value of the sort. Set includeDescriptions to read what each vacation offers.',
       inputSchema: {
         status: z.enum(['active', 'upcoming', 'ended']).optional().describe('Leave out to include every vacation. Set it only when the question names a status'),
         countries: z.array(z.string().max(60)).max(80).optional().describe('English country names, for example ["Italy", "Greece"]'),
@@ -80,14 +80,14 @@ export function createMcpServer(userId: number | null): McpServer {
         params.push(maxPrice);
       }
       const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-      return rowsReply(
-        await read(
-          `SELECT vacation_id, destination, country, start_date, end_date, duration_days, price, status, likes_count
-                  ${includeDescriptions ? ', description' : ''}
-           FROM vacation_overview ${where} ORDER BY ${sortBy} ${descending ? 'DESC' : 'ASC'}, vacation_id`,
-          params,
-        ),
+      const rows = await read(
+        `SELECT vacation_id, destination, country, start_date, end_date, duration_days, price, status, likes_count
+                ${includeDescriptions ? ', description' : ''}
+         FROM vacation_overview ${where} ORDER BY ${sortBy} ${descending ? 'DESC' : 'ASC'}, vacation_id`,
+        params,
       );
+      const first = rows.filter((row) => row[sortBy] === rows[0]?.[sortBy]).map((row) => `${row.destination}, ${row.country}`);
+      return rowsReply(rows, { firstPlace: first });
     },
   );
 
@@ -95,7 +95,7 @@ export function createMcpServer(userId: number | null): McpServer {
     'vacation_statistics',
     {
       title: 'Vacation statistics',
-      description: 'Counts by status, the list of countries, price statistics and total likes over all vacations.',
+      description: 'Counts by status, the list of countries, the average, median, lowest and highest price, and total likes over all vacations.',
       inputSchema: {},
       annotations,
     },
@@ -106,8 +106,13 @@ export function createMcpServer(userId: number | null): McpServer {
                 MAX(price) AS highestPrice, COALESCE(SUM(likes_count), 0) AS totalLikes
          FROM vacation_overview`,
       );
+      const [median] = await read(
+        `SELECT ROUND(AVG(price), 2) AS medianPrice
+         FROM (SELECT price, ROW_NUMBER() OVER (ORDER BY price) AS position, COUNT(*) OVER () AS total FROM vacation_overview) AS sorted
+         WHERE position IN (FLOOR((total + 1) / 2), CEIL((total + 1) / 2))`,
+      );
       const countries = await read('SELECT country, COUNT(*) AS vacations FROM vacation_overview GROUP BY country ORDER BY country');
-      return reply({ today: today(), currency: 'USD', ...totals, countries });
+      return reply({ today: today(), currency: 'USD', ...totals, ...median, countries });
     },
   );
 
