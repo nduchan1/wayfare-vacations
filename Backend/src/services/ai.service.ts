@@ -58,8 +58,8 @@ export async function ask(question: string, userId: number): Promise<Answer> {
         content: `You answer questions about the data in the Wayfare database: vacations, their likes, and totals about users. Today is ${today()}.
 Always get the facts from the tools and never guess. "Active" vacations have started and not ended; "upcoming" or "future" vacations have not started yet.
 For questions about a region such as Europe, look at the countries of all relevant vacations and decide which belong to the region.
-Prices are in US dollars. Write dates as DD.MM.YYYY. Answer briefly in Markdown, in the language of the question, without tables, links or images.
-For questions about what "I" or "my" likes are, use my_liked_vacations. You cannot see personal details of users or what other users liked. If a question is not about this data, say so in one sentence.`,
+Prices are in US dollars. Write dates as DD.MM.YYYY. Answer briefly in Markdown, in the language of the question, without tables, links or images. Always write destination and country names in English, exactly as they appear in the data, even when the rest of the answer is in another language.
+my_liked_vacations always returns the likes of the person asking. Use it only when they ask about themselves ("I", "my"). If they ask what another user liked, by name, email or number, do not use it: say that you cannot see what other users liked. You cannot see personal details of users either. If a question is not about this data, say so in one sentence.`,
       },
       { role: 'user', content: question },
     ];

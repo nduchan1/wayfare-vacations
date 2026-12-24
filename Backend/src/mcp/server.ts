@@ -122,7 +122,7 @@ export function createMcpServer(userId: number | null): McpServer {
       'my_liked_vacations',
       {
         title: 'My liked vacations',
-        description: 'Lists the vacations that the user who is asking has liked. Other users cannot be looked up.',
+        description: 'Lists the vacations liked by the person who is asking, and only by them. It cannot answer what any other user liked.',
         inputSchema: {},
         annotations,
       },
