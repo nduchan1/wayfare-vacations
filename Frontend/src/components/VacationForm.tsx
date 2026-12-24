@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { imageUrl } from '../api'
 import { ApiError, errorMessage } from '../api/client'
@@ -37,6 +37,14 @@ export function VacationForm({ vacation, submitLabel, onSubmit }: Props) {
   const [errors, setErrors] = useState<FieldErrors>({})
   const [failure, setFailure] = useState('')
   const [busy, setBusy] = useState(false)
+
+  const open = useRef(false)
+  useEffect(() => {
+    open.current = true
+    return () => {
+      open.current = false
+    }
+  }, [])
 
   // Frees the previous preview when another image is chosen or the form closes.
   useEffect(() => () => URL.revokeObjectURL(preview), [preview])
@@ -77,7 +85,8 @@ export function VacationForm({ vacation, submitLabel, onSubmit }: Props) {
     setBusy(true)
     try {
       await onSubmit(body)
-      close()
+      // The admin may have moved to another page while the vacation was being saved.
+      if (open.current) close()
     } catch (err) {
       setBusy(false)
       if (err instanceof ApiError && Object.keys(err.fields).length > 0) showErrors(form, () => setErrors(err.fields))

@@ -562,6 +562,38 @@
           "response": []
         },
         {
+          "name": "Vacation image",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/images/rome.jpg",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "images",
+                "rome.jpg"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Without logging in",
           "event": [
             {

@@ -672,6 +672,15 @@ button:disabled {
   object-fit: cover;
 }
 
+/* The menu can take more than one line here, so the header scrolls away with the page. */
+@media (max-width: 1100px) {
+  .site-header {
+    position: static;
+  }
+  .page-header + .notice {
+    top: 12px;
+  }
+}
 @media (max-width: 860px) {
   .site-header__inner {
     flex-wrap: wrap;
@@ -682,9 +691,6 @@ button:disabled {
   }
   .account {
     margin-left: auto;
-  }
-  .page-header + .notice {
-    top: 130px;
   }
   .about,
   .auth {
@@ -699,12 +705,6 @@ button:disabled {
 @media (max-width: 560px) {
   .page {
     padding: 32px 16px 56px;
-  }
-  .site-header {
-    position: static;
-  }
-  .page-header + .notice {
-    top: 12px;
   }
   .site-header__inner {
     padding: 12px 16px;

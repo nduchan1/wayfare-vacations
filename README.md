@@ -123,14 +123,17 @@ All routes start with `/api`. Except for registration, login, health and images,
 
 ### Postman
 
-Import `Backend/postman/Wayfare.postman_collection.json` and choose **Run collection**. The requests cover every route, including the error cases.
+1. Import `Backend/postman/Wayfare.postman_collection.json`.
+2. In **Vacations > Add vacation (admin) > Body**, choose `Backend/postman/sample.jpg` in the `image` row and save the request.
+3. Choose **Run collection**. The requests cover every route, including the error cases.
 
 ### Tests
 
-With the database container running:
+Requirements: Node.js 22 or newer, the database container running, and a `Backend/.env` file (a plain copy of `Backend/.env.example` is enough).
 
 ```bash
 cd Backend
+npm install
 npm test
 ```
 
