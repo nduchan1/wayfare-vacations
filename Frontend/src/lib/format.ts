@@ -6,11 +6,13 @@ export const formatPrice = (value: number) =>
 /** 2027-01-09 -> 09.01.2027 */
 export const formatDate = (iso: string) => iso.split('-').reverse().join('.')
 
-/** Today's date as YYYY-MM-DD in local time. */
+// The server uses the same time zone, so both agree on which vacations are active.
+const day = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' })
+
+/** Today's date as YYYY-MM-DD in Israel, whatever the time zone of the browser. */
 export function today(): string {
-  const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  const parts = Object.fromEntries(day.formatToParts(new Date()).map((part) => [part.type, part.value]))
+  return `${parts.year}-${parts.month}-${parts.day}`
 }
 
 export function vacationStatus({ startDate, endDate }: { startDate: string; endDate: string }) {

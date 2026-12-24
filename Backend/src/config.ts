@@ -22,7 +22,8 @@ const port = numberOr('PORT', 4000);
 
 export const config = {
   port,
-  timeZone: process.env.APP_TIME_ZONE?.trim() || 'Asia/Jerusalem',
+  // Decides which day is "today". The client uses the same one, in src/lib/format.ts.
+  timeZone: 'Asia/Jerusalem',
   corsOrigins: [/^http:\/\/localhost(:\d+)?$/],
   // Photos that come with the sample data. They are never changed.
   sampleImagesDir: path.resolve('images'),

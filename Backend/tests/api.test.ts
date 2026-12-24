@@ -258,8 +258,8 @@ describe('report', () => {
 });
 
 describe('MCP server', () => {
-  const call = (name: string, args: Record<string, unknown>) =>
-    withMcpClient(async (client) => {
+  const call = (name: string, args: Record<string, unknown>, userId = 1) =>
+    withMcpClient(userId, async (client) => {
       const result = await client.callTool({ name, arguments: args });
       const [content] = result.content as { text: string }[];
       return { isError: Boolean(result.isError), data: JSON.parse(content!.text) };
@@ -270,8 +270,8 @@ describe('MCP server', () => {
     expect((await request(app).post('/mcp').set(bearer(user)).send({})).status).toBe(401);
   });
   it('offers the tools and answers from the database', async () => {
-    const { tools } = await withMcpClient((client) => client.listTools());
-    expect(tools.map((t) => t.name).sort()).toEqual(['list_vacations', 'query_vacations', 'user_statistics', 'vacation_statistics']);
+    const { tools } = await withMcpClient(1, (client) => client.listTools());
+    expect(tools.map((t) => t.name).sort()).toEqual(['list_vacations', 'my_liked_vacations', 'query_vacations', 'user_statistics', 'vacation_statistics']);
     const [rows] = await db.query('SELECT COUNT(*) AS total, ROUND(AVG(price), 2) AS average FROM vacations');
     const expected = (rows as { total: number; average: number }[])[0]!;
     expect((await call('vacation_statistics', {})).data).toMatchObject({ total: expected.total, averagePrice: expected.average });
@@ -281,6 +281,17 @@ describe('MCP server', () => {
       const page = await request(app).get(`/api/vacations?filter=${filter}`).set(bearer(user));
       expect((await call('list_vacations', { status })).data.rowCount).toBe(page.body.totalItems);
     }
+  });
+  it('shows users only their own likes', async () => {
+    const { id } = await addVacation();
+    const me = (await request(app).get('/api/auth/me').set(bearer(user))).body.id as number;
+    await request(app).put(`/api/vacations/${id}/like`).set(bearer(user)).expect(200);
+    const likedBy = async (userId: number, args = {}) =>
+      (await call('my_liked_vacations', args, userId)).data.rows.map((r: { vacation_id: number }) => r.vacation_id);
+    expect(await likedBy(me)).toEqual([id]);
+    expect(await likedBy(1)).toEqual([]);
+    // Arguments from the model cannot select another user.
+    expect(await likedBy(1, { userId: me, user_id: me })).toEqual([]);
   });
   it('gives totals about users without personal details', async () => {
     const [rows] = await db.query("SELECT COUNT(*) AS total, SUM(role = 'admin') AS admins FROM users");

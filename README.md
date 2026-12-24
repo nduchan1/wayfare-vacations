@@ -51,6 +51,8 @@ New users can register on the site. Registration always creates a regular user.
 
 The server checks every permission and every form rule again, whatever the client sends.
 
+**About the country field:** besides the required fields, every vacation has a country. It makes questions about regions, such as "Which upcoming vacations are in Europe?", reliable, because a destination name alone does not always tell where it is. It is shown on the cards and required in the vacation form.
+
 ## Project structure
 
 ```
@@ -71,7 +73,7 @@ Frontend/   React + TypeScript single-page application
 2. The backend connects as an MCP client to its own MCP server at `/mcp` and offers the server's tools to the language model.
 3. The model picks tools, the MCP server reads the database, and the model writes an answer from the results.
 
-The MCP server uses a separate database account that can only read two views, `vacation_overview` and `user_statistics` (totals only), so it cannot change anything or see users' details.
+The MCP server uses a separate database account that can only read two views, `vacation_overview` and `user_statistics` (totals only), so it cannot change anything or see users' details. The one exception is a fixed query for "Which vacations did I like?": the backend sets the user, so the model can never ask about someone else.
 
 ## Running without Docker
 

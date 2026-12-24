@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
+import { currentUser } from '../middleware/auth.js';
 import * as ai from '../services/ai.service.js';
 import { parse } from '../validation/parse.js';
 
@@ -16,5 +17,5 @@ export const recommendation: RequestHandler = async (req, res) => {
 };
 
 export const question: RequestHandler = async (req, res) => {
-  res.json(await ai.ask(parse(questionSchema, req.body).question));
+  res.json(await ai.ask(parse(questionSchema, req.body).question, currentUser(req).id));
 };

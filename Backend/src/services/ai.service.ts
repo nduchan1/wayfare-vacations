@@ -48,8 +48,8 @@ export interface Answer {
 }
 
 /** Answers a question about the vacations. All data comes from the tools of the MCP server. */
-export async function ask(question: string): Promise<Answer> {
-  return withMcpClient(async (mcp) => {
+export async function ask(question: string, userId: number): Promise<Answer> {
+  return withMcpClient(userId, async (mcp) => {
     const { tools } = await mcp.listTools();
     const toolsUsed: string[] = [];
     const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
@@ -59,7 +59,7 @@ export async function ask(question: string): Promise<Answer> {
 Always get the facts from the tools and never guess. "Active" vacations have started and not ended; "upcoming" or "future" vacations have not started yet.
 For questions about a region such as Europe, look at the countries of all relevant vacations and decide which belong to the region.
 Prices are in US dollars. Write dates as DD.MM.YYYY. Answer briefly in Markdown, in the language of the question, without tables, links or images.
-You cannot see personal details of users or who liked what; for "my likes", mention the "Liked by me" filter on the Vacations page. If a question is not about this data, say so in one sentence.`,
+For questions about what "I" or "my" likes are, use my_liked_vacations. You cannot see personal details of users or what other users liked. If a question is not about this data, say so in one sentence.`,
       },
       { role: 'user', content: question },
     ];
@@ -91,7 +91,7 @@ You cannot see personal details of users or who liked what; for "my likes", ment
   });
 }
 
-async function callTool(mcp: Parameters<Parameters<typeof withMcpClient>[0]>[0], name: string, args: string): Promise<string> {
+async function callTool(mcp: Parameters<Parameters<typeof withMcpClient>[1]>[0], name: string, args: string): Promise<string> {
   try {
     const result = await mcp.callTool({ name, arguments: JSON.parse(args || '{}') as Record<string, unknown> });
     return JSON.stringify(result.content);

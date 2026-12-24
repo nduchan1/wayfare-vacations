@@ -3,6 +3,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { Router, type RequestHandler } from 'express';
 import { config } from '../config.js';
 import { HttpError } from '../errors.js';
+import { USER_ID_HEADER } from '../mcp/client.js';
 import { createMcpServer } from '../mcp/server.js';
 
 const digest = (value: string) => createHash('sha256').update(value).digest();
@@ -20,7 +21,9 @@ mcpRouter.use(requireMcpToken);
 
 // Stateless mode: every request gets its own server and transport.
 mcpRouter.post('/', async (req, res) => {
-  const server = createMcpServer();
+  // Can be trusted, because only the backend knows the MCP token.
+  const userId = Number(req.get(USER_ID_HEADER));
+  const server = createMcpServer(Number.isInteger(userId) && userId > 0 ? userId : null);
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   res.on('close', () => {
     void transport.close();

@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { RowDataPacket } from 'mysql2/promise';
 import { z } from 'zod';
 import { today, utcOffset } from '../dates.js';
-import { readerDb } from '../db.js';
+import { db, readerDb } from '../db.js';
 
 const MAX_ROWS = 100;
 const QUERY_TIMEOUT_MS = 3000;
@@ -36,8 +36,10 @@ const rowsReply = (rows: Row[]) =>
 /**
  * MCP server with read-only access to the vacations data. It connects with a database
  * account that can only read two views, so users' personal details are out of reach.
+ * The one exception is my_liked_vacations: a fixed query about the user who is asking.
+ * The user id comes from the backend, so the language model cannot choose another user.
  */
-export function createMcpServer(): McpServer {
+export function createMcpServer(userId: number | null): McpServer {
   const server = new McpServer({ name: 'wayfare-vacations', version: '1.0.0' });
   const annotations = { readOnlyHint: true, openWorldHint: false };
 
@@ -114,6 +116,27 @@ export function createMcpServer(): McpServer {
     },
     async () => reply((await read('SELECT * FROM user_statistics'))[0]),
   );
+
+  if (userId !== null) {
+    server.registerTool(
+      'my_liked_vacations',
+      {
+        title: 'My liked vacations',
+        description: 'Lists the vacations that the user who is asking has liked. Other users cannot be looked up.',
+        inputSchema: {},
+        annotations,
+      },
+      async () => {
+        const [rows] = await db.query<Row[]>(
+          `SELECT v.vacation_id, v.destination, v.country, v.start_date, v.end_date, v.duration_days, v.price, v.status, v.likes_count
+           FROM likes l JOIN vacation_overview v ON v.vacation_id = l.vacation_id
+           WHERE l.user_id = ? ORDER BY v.start_date, v.vacation_id LIMIT ${MAX_ROWS + 1}`,
+          [userId],
+        );
+        return rowsReply(rows);
+      },
+    );
+  }
 
   server.registerTool(
     'query_vacations',
