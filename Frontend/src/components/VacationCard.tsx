@@ -4,7 +4,7 @@ import { formatDate, formatPrice, vacationStatus } from '../lib/format'
 import type { Vacation } from '../types'
 import { CalendarIcon } from './Icons'
 
-export function VacationCard({ vacation, actions, footer }: { vacation: Vacation; actions: ReactNode; footer?: ReactNode }) {
+export function VacationCard({ vacation, actions }: { vacation: Vacation; actions: ReactNode }) {
   const [expanded, setExpanded] = useState(false)
   const [overflows, setOverflows] = useState(false)
   const text = useRef<HTMLParagraphElement>(null)
@@ -48,7 +48,6 @@ export function VacationCard({ vacation, actions, footer }: { vacation: Vacation
         )}
         <div className="card__footer">
           <span className="card__price">{formatPrice(vacation.price)}</span>
-          {footer}
         </div>
       </div>
     </article>

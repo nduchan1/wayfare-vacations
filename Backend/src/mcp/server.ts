@@ -47,16 +47,20 @@ export function createMcpServer(userId: number | null): McpServer {
     'list_vacations',
     {
       title: 'List vacations',
-      description: 'Lists vacations sorted by start date, optionally filtered by status, countries and price.',
+      description:
+        'Lists vacations, optionally filtered by status, countries and price, and sorted by any of the sortBy values. Set includeDescriptions to read what each vacation offers.',
       inputSchema: {
-        status: z.enum(['active', 'upcoming', 'ended']).optional().describe('Leave out to include every vacation'),
+        status: z.enum(['active', 'upcoming', 'ended']).optional().describe('Leave out to include every vacation. Set it only when the question names a status'),
         countries: z.array(z.string().max(60)).max(80).optional().describe('English country names, for example ["Italy", "Greece"]'),
         minPrice: z.number().optional(),
         maxPrice: z.number().optional(),
+        sortBy: z.enum(['start_date', 'price', 'duration_days', 'likes_count']).optional().describe('Default: start_date'),
+        descending: z.boolean().optional().describe('true puts the highest, longest or latest first'),
+        includeDescriptions: z.boolean().optional().describe('Needed for questions about activities, sights, food or anything else in the text'),
       },
       annotations,
     },
-    async ({ status, countries, minPrice, maxPrice }) => {
+    async ({ status, countries, minPrice, maxPrice, sortBy = 'start_date', descending, includeDescriptions }) => {
       const conditions: string[] = [];
       const params: (string | number)[] = [];
       if (status) {
@@ -79,7 +83,8 @@ export function createMcpServer(userId: number | null): McpServer {
       return rowsReply(
         await read(
           `SELECT vacation_id, destination, country, start_date, end_date, duration_days, price, status, likes_count
-           FROM vacation_overview ${where} ORDER BY start_date, vacation_id`,
+                  ${includeDescriptions ? ', description' : ''}
+           FROM vacation_overview ${where} ORDER BY ${sortBy} ${descending ? 'DESC' : 'ASC'}, vacation_id`,
           params,
         ),
       );

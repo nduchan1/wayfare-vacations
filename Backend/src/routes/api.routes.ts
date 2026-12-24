@@ -16,6 +16,11 @@ const loginLimiter = rateLimit({
   limit: 30,
   skipSuccessfulRequests: true,
 });
+const registerLimiter = rateLimit({
+  ...tooMany('Too many registrations. Please try again in a few minutes'),
+  windowMs: 10 * 60_000,
+  limit: 50,
+});
 const aiLimiter = rateLimit({
   ...tooMany('Too many AI requests. Please wait a minute and try again'),
   windowMs: 60_000,
@@ -30,7 +35,7 @@ apiRouter.get('/health', async (_req, res) => {
   res.json({ status: 'ok' });
 });
 
-apiRouter.post('/auth/register', auth.register);
+apiRouter.post('/auth/register', registerLimiter, auth.register);
 apiRouter.post('/auth/login', loginLimiter, auth.login);
 
 // Everything below is for logged-in users only.

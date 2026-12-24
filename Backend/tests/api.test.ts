@@ -262,7 +262,7 @@ describe('MCP server', () => {
     withMcpClient(userId, async (client) => {
       const result = await client.callTool({ name, arguments: args });
       const [content] = result.content as { text: string }[];
-      return { isError: Boolean(result.isError), data: JSON.parse(content!.text) };
+      return { isError: Boolean(result.isError), data: result.isError ? content!.text : JSON.parse(content!.text) };
     });
 
   it('needs its own token', async () => {
@@ -277,6 +277,16 @@ describe('MCP server', () => {
     expect((await call('vacation_statistics', {})).data).toMatchObject({ total: expected.total, averagePrice: expected.average });
     const greece = await call('list_vacations', { countries: ['Greece'], maxPrice: 1000 });
     expect(greece.data.rows.map((r: { destination: string }) => r.destination)).toEqual(['Rhodes']);
+    expect(greece.data.rows[0]).not.toHaveProperty('description');
+    const swiss = await call('list_vacations', { countries: ['Switzerland'], includeDescriptions: true });
+    expect(swiss.data.rows[0].description).toContain('Matterhorn');
+    for (const sortBy of ['price', 'duration_days', 'likes_count']) {
+      const values = async (descending: boolean) => (await call('list_vacations', { sortBy, descending })).data.rows.map((r: Record<string, number>) => r[sortBy]);
+      const ascending = await values(false);
+      expect(ascending).toEqual([...ascending].sort((a: number, b: number) => a - b));
+      expect(await values(true)).toEqual([...ascending].reverse());
+    }
+    expect((await call('list_vacations', { sortBy: 'price; DROP TABLE users' })).isError).toBe(true);
     for (const [filter, status] of [['active', 'active'], ['upcoming', 'upcoming']]) {
       const page = await request(app).get(`/api/vacations?filter=${filter}`).set(bearer(user));
       expect((await call('list_vacations', { status })).data.rowCount).toBe(page.body.totalItems);
